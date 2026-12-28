@@ -1,5 +1,8 @@
 """Commands for the main func to dispatch."""
 
+import pathlib
+import re
+
 from pydantic import ValidationError
 
 from . import PyHatchingClient
@@ -12,6 +15,25 @@ def check_and_print_err(obj):
         print(f"{obj.error}: {obj.message}")
         return True
     return False
+
+
+def check_and_print_sample_err(obj, sample: str) -> bool:
+    """Like check_and_print_err, but name the sample. None means it wasn't found."""
+    if obj is None:
+        print(f"No sample found for {sample}")
+        return True
+    if isinstance(obj, ErrorResponse):
+        print(f"{obj.error} for {sample}: {obj.message}")
+        return True
+    return False
+
+
+def sample_path(path: pathlib.Path, sample: str, suffix: str = "") -> pathlib.Path:
+    """Return the file to save to, which is named after the sample if path is a dir."""
+    if path.is_dir():
+        # An ssdeep hash contains ":" and may contain "/".
+        return path / (re.sub(r"[/:]", "_", sample) + suffix)
+    return path
 
 
 async def do_profile(client: PyHatchingClient, args):
@@ -45,26 +67,32 @@ async def do_profile(client: PyHatchingClient, args):
 async def do_samples(client: PyHatchingClient, args):
     """Handle the samples command."""
 
+    if args.action in ("download", "report"):
+        if len(args.sample) > 1 and not args.path.is_dir():
+            print(f"The path must be an existing dir for multiple samples: {args.path}")
+            return
+
     if args.action == "download":
-        sample_bytes = await client.download_sample(args.sample)
-        if sample_bytes:
-            with open(args.path, "wb") as fd:
-                fd.write(sample_bytes)
-        else:
-            print(f"No bytes found for {args.sample}")
+        for sample in args.sample:
+            sample_bytes = await client.download_sample(sample)
+            if sample_bytes:
+                with open(sample_path(args.path, sample), "wb") as fd:
+                    fd.write(sample_bytes)
+            else:
+                print(f"No bytes found for {sample}")
 
     elif args.action == "info":
-        sample_info = await client.get_sample(args.sample)
-        if check_and_print_err(sample_info):
-            return
-        print(sample_info)
+        for sample in args.sample:
+            sample_info = await client.get_sample(sample)
+            if not check_and_print_sample_err(sample_info, sample):
+                print(sample_info)
 
     elif args.action == "report":
-        report = await client.overview(args.sample)
-        if check_and_print_err(report):
-            return
-        with open(args.path, "w") as fd:
-            fd.write(report.json(indent=2))
+        for sample in args.sample:
+            report = await client.overview(sample)
+            if not check_and_print_sample_err(report, sample):
+                with open(sample_path(args.path, sample, ".json"), "w") as fd:
+                    fd.write(report.json(indent=2))
 
     elif args.action == "submit":
         profile_args = {"profile": args.profile, "pick": args.pick}

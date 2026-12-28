@@ -1,6 +1,9 @@
 ## Unreleased
 ### Features
+- The `samples download`, `samples info`, and `samples report` commands accept multiple samples (`-s ID HASH ...`), and one that isn't found doesn't stop the others.
 ### Fixes
+- `samples download` and `samples report` can save to a directory, using the ID or hash as the filename.
+- `samples download` requires `--path`, and all three commands require `--sample`, instead of raising a `TypeError` without them.
 
 ## v1.1.0 - 2026-11-02
 ### Features

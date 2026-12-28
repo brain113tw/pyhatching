@@ -88,42 +88,53 @@ SAMPLES_SUBPARSER = SAMPLES_PARSER.add_subparsers(
 )
 DOWNLOAD_SAMPLES_PARSER = SAMPLES_SUBPARSER.add_parser(
     "download",
-    description="Download a given sample by uuid or hash.",
+    description="Download the given samples by uuid or hash.",
 )
 DOWNLOAD_SAMPLES_PARSER.add_argument(
     "-s",
     "--sample",
-    help="The sample id or hash to download.",
+    help="The sample id(s) or hash(es) to download.",
+    nargs="+",
+    action="extend",
+    required=True,
 )
 DOWNLOAD_SAMPLES_PARSER.add_argument(
     "-p",
     "--path",
-    help="The path to save the file(s). If a dir is given the hash is used "
-    "as the filename to avoid accidental execution.",
+    help="The path to save the file(s). If a dir is given the id or hash is used "
+    "as the filename to avoid accidental execution. Must be a dir for multiple samples.",
     type=pathlib.Path,
+    required=True,
 )
 INFO_SAMPLES_PARSER = SAMPLES_SUBPARSER.add_parser(
     "info",
-    description="Download a given sample by uuid or hash.",
+    description="Get info on the given samples by uuid or hash.",
 )
 INFO_SAMPLES_PARSER.add_argument(
     "-s",
     "--sample",
-    help="The sample id or hash to get info on.",
+    help="The sample id(s) or hash(es) to get info on.",
+    nargs="+",
+    action="extend",
+    required=True,
 )
 REPORT_SAMPLES_PARSER = SAMPLES_SUBPARSER.add_parser(
     "report",
-    description="Get the overview report for a given sample by uuid or hash.",
+    description="Get the overview reports for the given samples by uuid or hash.",
 )
 REPORT_SAMPLES_PARSER.add_argument(
     "-s",
     "--sample",
-    help="The sample id or hash to get a report on.",
+    help="The sample id(s) or hash(es) to get a report on.",
+    nargs="+",
+    action="extend",
+    required=True,
 )
 REPORT_SAMPLES_PARSER.add_argument(
     "-p",
     "--path",
-    help="The path to save the overview report (JSON) to.",
+    help="The path to save the overview report(s) (JSON) to. If a dir is given the id or "
+    "hash is used as the filename. Must be a dir for multiple samples.",
     type=pathlib.Path,
     required=True,
 )
